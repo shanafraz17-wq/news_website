@@ -19,6 +19,7 @@ class Article extends Model
         'category_id',
         'sub_category_id',
         'title',
+        'subtitle',
         'slug',
         'content',
         'summary',
@@ -29,6 +30,9 @@ class Article extends Model
         'is_editor_pick',
         'views',
         'published_at',
+        'meta_title',
+        'meta_description',
+        'meta_keywords',
     ];
 
     protected $casts = [

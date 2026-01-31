@@ -25,14 +25,21 @@ class ArticleResource extends Resource
             ->schema([
                 Forms\Components\Group::make()
                     ->schema([
-                        Forms\Components\Section::make('Article Content')
+                        Forms\Components\Section::make('News Content')
                             ->schema([
                                 Forms\Components\TextInput::make('title')
+                                    ->label('News Title (Tamil)')
+                                    ->placeholder('செய்தித் தலைப்பு...')
                                     ->required()
                                     ->maxLength(255)
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn (string $operation, $state, Forms\Set $set) => 
                                         $operation === 'create' ? $set('slug', Str::slug($state)) : null),
+
+                                Forms\Components\TextInput::make('subtitle')
+                                    ->label('Subtitle')
+                                    ->placeholder('துணைத் தலைப்பு...')
+                                    ->maxLength(255),
 
                                 Forms\Components\TextInput::make('slug')
                                     ->disabled()
@@ -41,20 +48,41 @@ class ArticleResource extends Resource
                                     ->maxLength(255)
                                     ->unique(Article::class, 'slug', ignoreRecord: true),
 
+                                Forms\Components\RichEditor::make('content')
+                                    ->label('Main Content')
+                                    ->required()
+                                    ->columnSpanFull()
+                                    ->fileAttachmentsDirectory('articles/content'),
+
                                 Forms\Components\Textarea::make('summary')
+                                    ->label('Short Summary')
                                     ->rows(3)
                                     ->columnSpanFull(),
-
-                                Forms\Components\RichEditor::make('content')
-                                    ->required()
-                                    ->columnSpanFull(),
                             ]),
+
+                        Forms\Components\Section::make('SEO Management')
+                            ->schema([
+                                Forms\Components\TextInput::make('meta_title')
+                                    ->label('Meta Title')
+                                    ->placeholder('SEO Title...')
+                                    ->maxLength(60),
+                                
+                                Forms\Components\Textarea::make('meta_description')
+                                    ->label('Meta Description')
+                                    ->placeholder('Brief description for search engines...')
+                                    ->rows(3),
+
+                                Forms\Components\TextInput::make('meta_keywords')
+                                    ->label('Focus Keywords')
+                                    ->placeholder('keyword1, keyword2'),
+                            ])
+                            ->collapsible(),
                     ])
                     ->columnSpan(['lg' => 2]),
 
                 Forms\Components\Group::make()
                     ->schema([
-                        Forms\Components\Section::make('Status & Category')
+                        Forms\Components\Section::make('Publishing Settings')
                             ->schema([
                                 Forms\Components\Select::make('status')
                                     ->options([
@@ -63,38 +91,61 @@ class ArticleResource extends Resource
                                         'scheduled' => 'Scheduled',
                                     ])
                                     ->required()
-                                    ->default('draft'),
+                                    ->default('draft')
+                                    ->native(false),
+
+                                Forms\Components\Select::make('user_id')
+                                    ->label('Author')
+                                    ->relationship('user', 'name')
+                                    ->required()
+                                    ->default(auth()->id())
+                                    ->searchable(),
 
                                 Forms\Components\Select::make('category_id')
                                     ->relationship('category', 'name')
-                                    ->required(),
+                                    ->required()
+                                    ->searchable()
+                                    ->preload(),
 
                                 Forms\Components\Select::make('sub_category_id')
-                                    ->relationship('subCategory', 'name'),
+                                    ->relationship('subCategory', 'name')
+                                    ->searchable()
+                                    ->preload(),
 
                                 Forms\Components\Select::make('tags')
                                     ->relationship('tags', 'name')
                                     ->multiple()
-                                    ->preload(),
+                                    ->preload()
+                                    ->createOptionForm([
+                                        Forms\Components\TextInput::make('name')
+                                            ->required()
+                                            ->unique('tags', 'name'),
+                                    ]),
                                 
-                                Forms\Components\DateTimePicker::make('published_at'),
+                                Forms\Components\DateTimePicker::make('published_at')
+                                    ->label('Schedule Date'),
                             ]),
 
-                        Forms\Components\Section::make('Image')
+                        Forms\Components\Section::make('Featured Image')
                             ->schema([
                                 Forms\Components\FileUpload::make('featured_image')
                                     ->image()
-                                    ->directory('articles'),
+                                    ->directory('articles/featured')
+                                    ->imageEditor()
+                                    ->aspectRatio('16:9'),
                             ]),
 
-                        Forms\Components\Section::make('Flags')
+                        Forms\Components\Section::make('Editorial Flags')
                             ->schema([
                                 Forms\Components\Toggle::make('is_breaking')
-                                    ->label('Breaking News'),
+                                    ->label('🔥 Breaking News')
+                                    ->onColor('danger'),
                                 Forms\Components\Toggle::make('is_trending')
-                                    ->label('Trending'),
+                                    ->label('📈 Trending Now')
+                                    ->onColor('success'),
                                 Forms\Components\Toggle::make('is_editor_pick')
-                                    ->label('Editor\'s Pick'),
+                                    ->label('✍️ Editor\'s Pick')
+                                    ->onColor('primary'),
                             ]),
                     ])
                     ->columnSpan(['lg' => 1]),

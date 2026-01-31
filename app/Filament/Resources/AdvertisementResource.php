@@ -17,29 +17,68 @@ class AdvertisementResource extends Resource
 {
     protected static ?string $model = Advertisement::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-megaphone';
+    protected static ?string $navigationGroup = 'Marketing';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('title')
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('position')
-                    ->required(),
-                Forms\Components\TextInput::make('type')
-                    ->required(),
-                Forms\Components\Textarea::make('ad_code')
-                    ->columnSpanFull(),
-                Forms\Components\FileUpload::make('ad_image')
-                    ->image(),
-                Forms\Components\TextInput::make('ad_link')
-                    ->maxLength(255),
-                Forms\Components\DateTimePicker::make('starts_at'),
-                Forms\Components\DateTimePicker::make('ends_at'),
-                Forms\Components\Toggle::make('is_active')
-                    ->required(),
+                Forms\Components\Section::make('Ad Configuration')
+                    ->schema([
+                        Forms\Components\TextInput::make('title')
+                            ->required()
+                            ->maxLength(255),
+                        Forms\Components\Select::make('position')
+                            ->options([
+                                'header' => 'Header',
+                                'sidebar' => 'Sidebar',
+                                'in-article' => 'In-Article',
+                                'footer' => 'Footer',
+                            ])
+                            ->required()
+                            ->native(false),
+                        Forms\Components\Select::make('type')
+                            ->options([
+                                'image' => 'Image Banner',
+                                'code' => 'Custom Script/Code',
+                            ])
+                            ->required()
+                            ->live()
+                            ->native(false),
+                        Forms\Components\Toggle::make('is_active')
+                            ->label('Active')
+                            ->default(true)
+                            ->required(),
+                    ])->columns(2),
+
+                Forms\Components\Section::make('Ad Content')
+                    ->schema([
+                        Forms\Components\FileUpload::make('ad_image')
+                            ->image()
+                            ->directory('ads')
+                            ->visible(fn (Forms\Get $get) => $get('type') === 'image'),
+                        Forms\Components\TextInput::make('ad_link')
+                            ->label('Destination URL')
+                            ->url()
+                            ->maxLength(255)
+                            ->visible(fn (Forms\Get $get) => $get('type') === 'image'),
+                        Forms\Components\Textarea::make('ad_code')
+                            ->label('HTML/Script Code')
+                            ->rows(5)
+                            ->columnSpanFull()
+                            ->visible(fn (Forms\Get $get) => $get('type') === 'code'),
+                    ]),
+
+                Forms\Components\Section::make('Duration')
+                    ->schema([
+                        Forms\Components\DateTimePicker::make('starts_at')
+                            ->label('Start Date')
+                            ->native(false),
+                        Forms\Components\DateTimePicker::make('ends_at')
+                            ->label('End Date')
+                            ->native(false),
+                    ])->columns(2),
             ]);
     }
 
@@ -49,24 +88,20 @@ class AdvertisementResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('title')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('position'),
-                Tables\Columns\TextColumn::make('type'),
-                Tables\Columns\ImageColumn::make('ad_image'),
-                Tables\Columns\TextColumn::make('ad_link')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('starts_at')
-                    ->dateTime()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('ends_at')
-                    ->dateTime()
-                    ->sortable(),
+                Tables\Columns\TextColumn::make('position')
+                    ->badge()
+                    ->color('primary'),
+                Tables\Columns\TextColumn::make('type')
+                    ->badge()
+                    ->color('gray'),
                 Tables\Columns\IconColumn::make('is_active')
+                    ->label('Status')
                     ->boolean(),
-                Tables\Columns\TextColumn::make('created_at')
+                Tables\Columns\TextColumn::make('starts_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('updated_at')
+                Tables\Columns\TextColumn::make('ends_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
